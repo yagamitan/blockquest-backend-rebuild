@@ -55,7 +55,11 @@ router.post("/:id/quiz", requireUser, async (req, res, next) => {
     const { answers } = req.body ?? {};
     const correctAnswers = await getQuizAnswersByLessonId(lesson.id);
 
-    if (!Array.isArray(answers) || answers.length !== correctAnswers.length) {
+    if (
+      correctAnswers.length === 0 ||
+      !Array.isArray(answers) ||
+      answers.length !== correctAnswers.length
+    ) {
       return res.status(400).send("Submit one answer for each question.");
     }
 
@@ -85,7 +89,8 @@ router.post("/:id/quiz", requireUser, async (req, res, next) => {
     }));
 
     const score = results.filter((result) => result.correct).length;
-    const completed = score === correctAnswers.length;
+    const passingScore = 6;
+    const completed = score >= passingScore;
 
     await saveLessonProgress({
       userId: req.user.id,
@@ -96,6 +101,7 @@ router.post("/:id/quiz", requireUser, async (req, res, next) => {
     res.send({
       score,
       total: correctAnswers.length,
+      passingScore,
       completed,
       results,
     });

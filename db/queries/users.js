@@ -7,7 +7,7 @@ export async function createUser(username, password) {
     (username, password)
   VALUES
     ($1, $2)
-  RETURNING *
+  RETURNING id, username
   `;
   const hashedPassword = await bcrypt.hash(password, 10);
   const {
@@ -18,7 +18,7 @@ export async function createUser(username, password) {
 
 export async function getUserByUsernameAndPassword(username, password) {
   const sql = `
-  SELECT *
+  SELECT id, username, password
   FROM users
   WHERE username = $1
   `;
@@ -30,12 +30,12 @@ export async function getUserByUsernameAndPassword(username, password) {
   const isValid = await bcrypt.compare(password, user.password);
   if (!isValid) return null;
 
-  return user;
+  return { id: user.id, username: user.username };
 }
 
 export async function getUserById(id) {
   const sql = `
-  SELECT *
+  SELECT id, username
   FROM users
   WHERE id = $1
   `;

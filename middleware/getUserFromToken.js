@@ -7,13 +7,19 @@ export default async function getUserFromToken(req, res, next) {
   if (!authorization || !authorization.startsWith("Bearer ")) return next();
 
   const token = authorization.split(" ")[1];
+  let payload;
   try {
-    const { id } = verifyToken(token);
-    const user = await getUserById(id);
-    req.user = user;
+    payload = verifyToken(token);
+  } catch {
+    // Public routes should still work when a browser sends an old token.
+    req.user = null;
+    return next();
+  }
+
+  try {
+    req.user = await getUserById(payload.id);
     next();
-  } catch (e) {
-    console.error(e);
-    res.status(401).send("Invalid token.");
+  } catch (error) {
+    next(error);
   }
 }

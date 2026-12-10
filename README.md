@@ -33,13 +33,17 @@ Right now, the project has one starter lesson. A lesson is marked complete when 
 
 3. Copy `example.env` and name the copy `.env`. Put your local database password in `DATABASE_URL` and choose a private value for `JWT_SECRET`. Keep `.env` on your computer; it should not be uploaded.
 
+   `CORS_ORIGIN` should match the frontend address. The local defaults allow `http://localhost:5173` and `http://localhost:5174`, since Vite may use either port. Separate multiple addresses with commas. `NODE_ENV` is `development` for local work.
+
 4. Create the tables and add the starter lesson:
 
    ```sh
    npm run db:reset
    ```
 
-   This resets the local tables and starter data.
+   This recreates the tables and starter data in the database selected by `DATABASE_URL`. Use a local database URL when you want local-only data.
+
+   The `db:schema` script reads `DATABASE_URL` from `.env` and applies `schema.sql` to that database.
 
 5. Start the server:
 

@@ -9,7 +9,11 @@ import handlePostgresErrors from "#middleware/handlePostgresErrors";
 
 const app = express();
 
-app.use(cors({ origin: process.env.CORS_ORIGIN ?? /localhost/ }));
+const allowedOrigins = process.env.CORS_ORIGIN
+  ? process.env.CORS_ORIGIN.split(",").map((origin) => origin.trim())
+  : ["http://localhost:5173", "http://localhost:5174"];
+
+app.use(cors({ origin: allowedOrigins }));
 app.use(morgan("dev"));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));

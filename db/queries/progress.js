@@ -6,7 +6,7 @@ export async function saveLessonProgress({ userId, lessonId, completed }) {
     VALUES ($1, $2, $3)
     ON CONFLICT (user_id, lesson_id)
     DO UPDATE SET
-      completed = EXCLUDED.completed,
+      completed = user_progress.completed OR EXCLUDED.completed,
       updated_at = NOW()
     RETURNING *;
   `;
