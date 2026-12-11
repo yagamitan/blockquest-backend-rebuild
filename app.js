@@ -9,11 +9,33 @@ import handlePostgresErrors from "#middleware/handlePostgresErrors";
 
 const app = express();
 
-const allowedOrigins = process.env.CORS_ORIGIN
-  ? process.env.CORS_ORIGIN.split(",").map((origin) => origin.trim())
-  : ["http://localhost:5173", "http://localhost:5174"];
+const allowedOrigins = [
+  ...(process.env.CORS_ORIGIN
+    ? process.env.CORS_ORIGIN.split(",").map((origin) => origin.trim())
+    : []),
+  "http://localhost:5173",
+  "http://localhost:5174",
+  "https://blockquest-frontend-rebuild.netlify.app",
+];
 
-app.use(cors({ origin: allowedOrigins }));
+app.use(
+  cors({
+    origin(origin, callback) {
+      const isNetlifyPreview =
+        origin &&
+        /^https:\/\/[a-z0-9-]+--blockquest-frontend-rebuild\.netlify\.app$/.test(
+          origin,
+        );
+
+      const isAllowedOrigin =
+        !origin ||
+        allowedOrigins.includes(origin) ||
+        Boolean(isNetlifyPreview);
+
+      callback(null, isAllowedOrigin);
+    },
+  }),
+);
 app.use(morgan("dev"));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
