@@ -16,6 +16,7 @@ const allowedOrigins = [
   "http://localhost:5173",
   "http://localhost:5174",
   "https://blockquest-frontend-rebuild.netlify.app",
+  "https://blockquest-nexus.netlify.app",
 ];
 
 app.use(
