@@ -3,6 +3,7 @@ import {
   getLessonById,
   getLessons,
   getQuizAnswersByLessonId,
+  getUnfinishedPrerequisite,
 } from "#db/queries/lessons";
 import {
   getProgressByUserId,
@@ -38,6 +39,12 @@ router.get("/:id", async (req, res, next) => {
       return res.status(404).send("Lesson not found.");
     }
 
+    if (lesson.lesson_order > 1) {
+      if (!req.user) return res.status(401).send("Log in to access this chapter.");
+      const prerequisite = await getUnfinishedPrerequisite(req.user.id, lesson.lesson_order);
+      if (prerequisite && !req.user.is_admin) return res.status(403).send("Complete the previous chapter first.");
+    }
+
     res.send(lesson);
   } catch (error) {
     next(error);
@@ -51,6 +58,9 @@ router.post("/:id/quiz", requireUser, async (req, res, next) => {
     if (!lesson) {
       return res.status(404).send("Lesson not found.");
     }
+
+    const prerequisite = await getUnfinishedPrerequisite(req.user.id, lesson.lesson_order);
+    if (prerequisite && !req.user.is_admin) return res.status(403).send("Complete the previous chapter first.");
 
     const { answers } = req.body ?? {};
     const correctAnswers = await getQuizAnswersByLessonId(lesson.id);

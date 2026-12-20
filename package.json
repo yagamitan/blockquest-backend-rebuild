@@ -5,12 +5,15 @@
     "#*": "./*.js"
   },
   "scripts": {
-    "start": "node --env-file=.env server.js",
-    "dev": "node --watch --env-file=.env server.js",
+    "start": "node --env-file-if-exists=.env server.js",
+    "dev": "node --watch --env-file-if-exists=.env server.js",
     "test": "vitest",
     "db:schema": "node --env-file=.env db/schema.js",
     "db:seed": "node --env-file=.env db/seed.js",
-    "db:reset": "npm run db:schema && npm run db:seed"
+    "db:reset": "npm run db:schema && npm run db:seed",
+    "predev": "node --env-file-if-exists=.env scripts/start-local-db.js",
+    "prestart": "node --env-file-if-exists=.env scripts/start-local-db.js",
+    "db:upgrade": "node --env-file=.env db/upgrade.js"
   },
   "dependencies": {
     "bcrypt": "^6.0.0",
@@ -18,6 +21,7 @@
     "express": "^5.1.0",
     "jsonwebtoken": "^9.0.2",
     "morgan": "^1.10.0",
+    "nodemailer": "^10.6.7",
     "pg": "^8.14.1"
   },
   "engines": {

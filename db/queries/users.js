@@ -35,12 +35,20 @@ export async function getUserByUsernameAndPassword(username, password) {
 
 export async function getUserById(id) {
   const sql = `
-  SELECT id, username
+  SELECT id, username, is_admin, avatar_key, avatar_data, rpg_profile
   FROM users
   WHERE id = $1
   `;
   const {
     rows: [user],
   } = await db.query(sql, [id]);
+  return user;
+}
+
+export async function updateUsername(id, username) {
+  const { rows: [user] } = await db.query(
+    "UPDATE users SET username = $2 WHERE id = $1 RETURNING id, username",
+    [id, username]
+  );
   return user;
 }

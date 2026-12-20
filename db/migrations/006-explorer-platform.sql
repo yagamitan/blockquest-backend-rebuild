@@ -1,0 +1,16 @@
+ALTER TABLE users ADD COLUMN IF NOT EXISTS is_admin BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar_key TEXT NOT NULL DEFAULT 'mr-b'
+  CHECK (avatar_key IN ('mr-b', 'sean', 'wendy', 'nori', 'custom'));
+ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar_data TEXT;
+ALTER TABLE lessons ADD COLUMN IF NOT EXISTS path_key TEXT NOT NULL DEFAULT 'main';
+
+CREATE TABLE IF NOT EXISTS news_articles (
+  id SERIAL PRIMARY KEY,
+  title TEXT NOT NULL,
+  summary TEXT NOT NULL,
+  body TEXT NOT NULL,
+  source_url TEXT,
+  published BOOLEAN NOT NULL DEFAULT FALSE,
+  published_at TIMESTAMPTZ,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);

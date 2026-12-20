@@ -1,7 +1,22 @@
+import { seedDefiLessons } from "./updates/defi-lessons.js";
+import { seedMainFoundations } from "./updates/main-foundations.js";
+import { enrichStories } from "./updates/story-enrichment.js";
+import { seedLearningExpansion } from "./updates/learning-expansion.js";
+import { seedWalletLesson } from "./updates/wallet-lesson.js";
+import { expandBlockchainLesson } from "./updates/lesson-two.js";
+import { seedTokenomicsLesson } from "./updates/tokenomics-lesson.js";
+import { seedBranchLessons } from "./updates/branch-lessons.js";
 import db from "#db/client";
 
 await db.connect();
 await seed();
+await seedWalletLesson();
+  await seedTokenomicsLesson();
+  await seedBranchLessons();
+  await seedLearningExpansion();
+await seedMainFoundations();
+await seedDefiLessons();
+await enrichStories();
 await db.end();
 console.log("🌱 Database seeded.");
 
@@ -168,6 +183,7 @@ Also keep the record separate from the real-world claim. A blockchain can show t
     ],
   );
 
+  await expandBlockchainLesson();
   console.log("Created lesson:", blockchainLesson.id);
 
   const firstLessonQuestions = [
@@ -447,3 +463,4 @@ Also keep the record separate from the real-world claim. A blockchain can show t
     );
   }
 }
+

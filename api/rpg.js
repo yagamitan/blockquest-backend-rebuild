@@ -1,0 +1,84 @@
+import express from "express";
+import db from "#db/client";
+import requireUser from "#middleware/requireUser";
+import { getShopState } from "#db/queries/shop";
+import { classes, gear, cards, choices, normalize, stats, validAppearance,
+  grantLevels, enemies, beginBattle, takeTurn } from "#utils/rpg";
+import { getPlayerStats } from "#db/queries/players";
+
+const router = express.Router();
+router.use(requireUser);
+async function load(id) {
+  const { rows: [row] } = await db.query("SELECT rpg_profile, coins_spent, is_admin FROM users WHERE id=$1", [id]);
+  if (!row) return null;
+  const player = await getPlayerStats(id);
+  return { ...row, profile:normalize(row.rpg_profile), level:Math.floor(player.xp/250)+1 };
+}
+function view(row) {
+  return { profile:row.profile, stats:stats(row.profile), level:row.level, admin:row.is_admin,
+    classes, gear, cards, choices, enemies, pending:Math.max(0,row.level-row.profile.claimedLevel) };
+}
+router.get("/", async (req,res,next) => {
+  try {
+    const row=await load(req.user.id);
+    if (!row) return res.sendStatus(404);
+    res.send(view(row));
+  } catch (error) { next(error); }
+});
+router.post("/action", async (req,res,next) => {
+  try {
+    const row=await load(req.user.id);
+    if (!row) return res.sendStatus(404);
+    const p=row.profile, revision=p.revision;
+    const { action, value }=req.body ?? {};
+    let cost=0, message="Saved.";
+    const active=p.battle?.status==="active";
+    if (action==="customize") {
+      if (!validAppearance(value?.appearance) || !Object.hasOwn(classes,value?.classKey ?? "")) return res.status(400).send("Invalid character settings.");
+      if (active && value.classKey!==p.classKey) return res.status(400).send("Finish the battle before changing class.");
+      p.appearance=Object.fromEntries(["species","presentation","skin","hair","style","build","face","eyes"].map(k=>[k,value.appearance[k]]));
+      p.appearance.face ??= "oval"; p.appearance.eyes ??= "#44c9bd"; p.classKey=value.classKey;
+    } else if (action==="buy") {
+      const item=gear.find(g=>g.key===value), card=cards.find(c=>c.key===value);
+      if (!item && !card) return res.status(404).send("Item not found.");
+      if (item && p.owned.includes(item.key)) return res.status(400).send("Already owned.");
+      if (card?.key==="scroll" && (p.learned.includes("prism") || p.cards.scroll)) return res.status(400).send("Scroll already owned or learned.");
+      cost=row.is_admin ? 0 : (item || card).cost;
+      const shop=await getShopState(req.user.id);
+      if (!row.is_admin && shop.balance<cost) return res.status(400).send("Not enough coins.");
+      if (item) p.owned.push(item.key); else p.cards[card.key]++;
+      message="Acquired "+(item||card).name+".";
+    } else if (action==="equip") {
+      if (active) return res.status(400).send("Finish the battle before changing equipment.");
+      const item=gear.find(g=>g.key===value);
+      if (!item || !p.owned.includes(value)) return res.status(400).send("Item not owned.");
+      p.equipped[item.slot]=value;
+    } else if (action==="learn") {
+      if (active || value!=="prism" || !p.cards.scroll || p.learned.includes("prism")) return res.status(400).send("Cannot learn this skill.");
+      p.cards.scroll--; p.learned.push("prism"); message="Prism Wave learned.";
+    } else if (action==="claim") {
+      const rewards=grantLevels(p,row.level);
+      if (!rewards.length) return res.status(400).send("No level rewards available.");
+      message="Level rewards: "+rewards.join(", ")+".";
+    } else if (action==="start") {
+      const stage=Number(value);
+      if (!Number.isInteger(stage) || stage<0 || stage>=enemies.length ||
+          (stage>0 && !p.cleared.includes(stage-1))) return res.status(400).send("Encounter locked.");
+      beginBattle(p,stage);
+      message="Encounter started.";
+    } else if (action==="turn") {
+      if (!active || !takeTurn(p,value)) return res.status(400).send("Action unavailable.");
+      message=p.battle.status==="won" ? "Encounter cleared." : p.battle.status==="lost" ? "Encounter failed. Try again." : "Turn complete.";
+    } else if (action==="leave") {
+      p.battle=null; message="Encounter closed.";
+    } else return res.status(400).send("Unknown action.");
+    p.revision=revision+1;
+    const { rowCount }=await db.query(`
+      UPDATE users SET rpg_profile=$2::jsonb, coins_spent=coins_spent+$3
+      WHERE id=$1 AND COALESCE((rpg_profile->>'revision')::int,0)=$4 AND coins_spent=$5
+    `,[req.user.id,JSON.stringify(p),cost,revision,row.coins_spent]);
+    if (!rowCount) return res.status(409).send("Character changed elsewhere. Reload and try again.");
+    res.send({ ...view(row), message });
+  } catch (error) { next(error); }
+});
+export default router;

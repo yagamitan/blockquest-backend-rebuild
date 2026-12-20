@@ -2,8 +2,9 @@ import db from "#db/client";
 
 export async function getLessons() {
   const sql = `
-    SELECT id, category, title, summary, lesson_order
+    SELECT id, category, title, summary, lesson_order, path_key
     FROM lessons
+    WHERE NOT archived
     ORDER BY lesson_order;
     `;
 
@@ -13,9 +14,9 @@ export async function getLessons() {
 
 export async function getLessonById(id) {
   const lessonSql = `
-    SELECT id, category, title, summary, content, lesson_order
+    SELECT id, category, title, summary, content, lesson_order, path_key
     FROM lessons
-    WHERE id = $1;
+    WHERE id = $1 AND NOT archived;
   `;
   const {
     rows: [lesson],
@@ -46,4 +47,18 @@ export async function getQuizAnswersByLessonId(lessonId) {
 
   const { rows: answers } = await db.query(sql, [lessonId]);
   return answers;
+}
+
+export async function getUnfinishedPrerequisite(userId, lessonOrder) {
+  const sql = `
+    SELECT l.id, l.title
+    FROM lessons l
+    JOIN lessons target ON target.lesson_order = $2 AND target.path_key = l.path_key
+    LEFT JOIN user_progress p ON p.lesson_id = l.id AND p.user_id = $1
+    WHERE NOT l.archived AND NOT target.archived AND l.lesson_order < $2 AND p.completed IS DISTINCT FROM TRUE
+    ORDER BY l.lesson_order
+    LIMIT 1;
+  `;
+  const { rows: [lesson] } = await db.query(sql, [userId, lessonOrder]);
+  return lesson;
 }
