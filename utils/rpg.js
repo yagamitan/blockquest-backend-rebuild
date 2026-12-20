@@ -6,6 +6,15 @@ export const classes = {
   warden: { name: "Ledger Warden", hp: 120, power: 15, armor: 8, skill: "Merkle Pulse", bonus: 8 },
 };
 export const gear = [
+  {key:"pirate-coat",name:"Grand Fleet Captain Coat",slot:"body",cost:0,gems:100,rarity:"Legendary",armor:6},
+  {key:"pirate-hat",name:"Grand Fleet Straw Hat",slot:"head",cost:0,gems:55,rarity:"Epic",power:3},
+  {key:"shinobi-jacket",name:"Hidden Village Shinobi Jacket",slot:"body",cost:0,gems:95,rarity:"Legendary",armor:5},
+  {key:"shinobi-visor",name:"Shinobi Tactical Visor",slot:"head",cost:0,gems:50,rarity:"Epic",power:3},
+  {key:"soul-robe",name:"Soul Reaper Robe",slot:"body",cost:0,gems:115,rarity:"Mythic",armor:7},
+  {key:"soul-greaves",name:"Soul Reaper Greaves",slot:"legs",cost:0,gems:55,rarity:"Epic",armor:4},
+  {key:"ember-aura",name:"Ember Spirit Aura",slot:"aura",cost:0,gems:65,rarity:"Legendary",hp:8},
+  {key:"astral-aura",name:"Astral Orbit Aura",slot:"aura",cost:0,gems:75,rarity:"Mythic",power:3},
+  {key:"frost-aura",name:"Glacier Halo Aura",slot:"aura",cost:0,gems:65,rarity:"Legendary",armor:2},
   {key:"cyber-visor",name:"Cyber Knight Visor",slot:"head",cost:0,gems:45,rarity:"Legendary",power:2},
   {key:"cyber-greaves",name:"Cyber Knight Greaves",slot:"legs",cost:0,gems:50,rarity:"Legendary",armor:3},
   {key:"crimson-visor",name:"Crimson Knight Visor",slot:"head",cost:0,gems:55,rarity:"Mythic",power:3},
@@ -62,6 +71,9 @@ export function normalize(raw = {}) {
   };
 }
 const equipmentSets = [
+  ["pirate-hat","pirate-coat"],
+  ["shinobi-visor","shinobi-jacket"],
+  ["soul-robe","soul-greaves"],
   ["cyber-visor","cyber-knight","cyber-greaves"],
   ["crimson-visor","crimson-knight","crimson-greaves"],
   ["oracle-crown","nebula-coat","prism-leggings"],

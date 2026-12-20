@@ -55,6 +55,19 @@ router.post("/action", async (req,res,next) => {
       const item=gear.find(g=>g.key===value);
       if (!item || !p.owned.includes(value)) return res.status(400).send("Item not owned.");
       p.equipped[item.slot]=value;
+    } else if (action==="loadout") {
+      if(active) return res.status(400).send("Finish the battle before changing equipment.");
+      const selected=value?.equipped;
+      const allowed=["head","body","legs","feet","focus","charm","wings","pet","aura"];
+      if(!selected || typeof selected!=="object" || Array.isArray(selected)) return res.status(400).send("Invalid loadout.");
+      const next={};
+      for(const [slot,key] of Object.entries(selected)){
+        if(!allowed.includes(slot) || typeof key!=="string" ||
+          !gear.some(g=>g.key===key && g.slot===slot) || !p.owned.includes(key))
+          return res.status(400).send("Invalid or unowned equipment.");
+        next[slot]=key;
+      }
+      p.equipped=next; message="Loadout saved.";
     } else if (action==="learn") {
       if (active || value!=="prism" || !p.cards.scroll || p.learned.includes("prism")) return res.status(400).send("Cannot learn this skill.");
       p.cards.scroll--; p.learned.push("prism"); message="Prism Wave learned.";

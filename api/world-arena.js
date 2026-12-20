@@ -120,4 +120,34 @@ router.post("/duels/:id",async(req,res,next)=>{
     res.send(updated);
   } catch(e) {next(e);}
 });
+
+router.get("/window",async(req,res,next)=>{
+  try{
+    const {rows:messages}=await db.query(`SELECT m.id,m.kind,m.body,m.created_at,u.username
+      FROM world_messages m JOIN users u ON u.id=m.user_id WHERE m.kind='chat' ORDER BY m.id DESC LIMIT 50`);
+    const {rows:announcements}=await db.query(`SELECT m.id,m.kind,m.body,m.created_at,u.username
+      FROM world_messages m JOIN users u ON u.id=m.user_id WHERE m.kind='announcement' ORDER BY m.id DESC LIMIT 5`);
+    res.send({messages:messages.reverse(),announcements,admin:Boolean(req.user.is_admin)});
+  }catch(e){next(e);}
+});
+router.post("/window",async(req,res,next)=>{
+  const kind=req.body?.kind, body=typeof req.body?.body==="string"?req.body.body.trim():"";
+  if(!["chat","announcement"].includes(kind) || !body || body.length>300) return res.status(400).send("Enter 1–300 characters.");
+  if(kind==="announcement" && !req.user.is_admin) return res.sendStatus(403);
+  try{
+    const {rows}=await db.query(`INSERT INTO world_messages(user_id,kind,body)
+      SELECT $1,$2,$3 WHERE NOT EXISTS (
+        SELECT 1 FROM world_messages WHERE user_id=$1 AND created_at>now()-interval '3 seconds'
+      ) RETURNING id`,[req.user.id,kind,body]);
+    if(!rows.length)return res.status(429).send("Please wait a few seconds.");
+    res.status(201).send({id:rows[0].id});
+  }catch(e){next(e);}
+});
+router.delete("/window/:id",async(req,res,next)=>{
+  if(!req.user.is_admin)return res.sendStatus(403);
+  if(!/^\d+$/.test(req.params.id))return res.sendStatus(400);
+  try{const result=await db.query("DELETE FROM world_messages WHERE id=$1",[req.params.id]);
+    res.sendStatus(result.rowCount?200:404);
+  }catch(e){next(e);}
+});
 export default router;
