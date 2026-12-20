@@ -6,6 +6,17 @@ export const classes = {
   warden: { name: "Ledger Warden", hp: 120, power: 15, armor: 8, skill: "Merkle Pulse", bonus: 8 },
 };
 export const gear = [
+  {key:"cyber-visor",name:"Cyber Knight Visor",slot:"head",cost:0,gems:45,rarity:"Legendary",power:2},
+  {key:"cyber-greaves",name:"Cyber Knight Greaves",slot:"legs",cost:0,gems:50,rarity:"Legendary",armor:3},
+  {key:"crimson-visor",name:"Crimson Knight Visor",slot:"head",cost:0,gems:55,rarity:"Mythic",power:3},
+  {key:"crimson-greaves",name:"Crimson Knight Greaves",slot:"legs",cost:0,gems:60,rarity:"Mythic",armor:4},
+  {key:"aurora-wings",name:"Aurora Seraph Wings",slot:"wings",cost:0,gems:80,rarity:"Legendary",armor:2},
+  {key:"inferno-wings",name:"Inferno Phoenix Wings",slot:"wings",cost:0,gems:100,rarity:"Mythic",power:4},
+  {key:"void-wings",name:"Void Oracle Wings",slot:"wings",cost:0,gems:120,rarity:"Mythic",hp:20},
+  {key:"cyber-knight",name:"Cyber Knight Cosplay",slot:"body",cost:0,gems:90,rarity:"Legendary",armor:7},
+  {key:"crimson-knight",name:"Crimson Knight Cosplay",slot:"body",cost:0,gems:110,rarity:"Mythic",power:6},
+  {key:"crystal-drake",name:"Crystal Drake Companion",slot:"pet",cost:0,gems:70,rarity:"Legendary",hp:15},
+  {key:"solar-drake",name:"Solar Drake Companion",slot:"pet",cost:0,gems:95,rarity:"Mythic",power:5},
   { key:"apprentice-hood", name:"Apprentice Hood", slot:"head", cost:0, rarity:"Common", armor:1 },
   { key:"field-coat", name:"Field Coat", slot:"body", cost:0, rarity:"Common", armor:2 },
   { key:"field-trousers", name:"Field Trousers", slot:"legs", cost:0, rarity:"Common", armor:1 },
@@ -40,7 +51,7 @@ const eyeColors = ["#44c9bd","#6389e8","#b47ae8","#e6ad47","#69af69"];
 const styles = ["swept","short","long"];
 const builds = ["slim","average","broad"];
 const presentations = ["feminine","masculine","neutral"];
-const starters = gear.filter(x=>x.cost===0);
+const starters = gear.filter(x=>x.cost===0 && !x.gems);
 export function normalize(raw = {}) {
   return {
     revision:0, classKey:"mage",
@@ -51,6 +62,8 @@ export function normalize(raw = {}) {
   };
 }
 const equipmentSets = [
+  ["cyber-visor","cyber-knight","cyber-greaves"],
+  ["crimson-visor","crimson-knight","crimson-greaves"],
   ["oracle-crown","nebula-coat","prism-leggings"],
   ["fork-visor","harbor-mantle","validator-greaves"],
   ["penguin-cap","pixel-robe","pudding-shoes"],

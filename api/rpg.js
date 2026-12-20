@@ -9,14 +9,14 @@ import { getPlayerStats } from "#db/queries/players";
 const router = express.Router();
 router.use(requireUser);
 async function load(id) {
-  const { rows: [row] } = await db.query("SELECT rpg_profile, coins_spent, is_admin FROM users WHERE id=$1", [id]);
+  const { rows: [row] } = await db.query("SELECT rpg_profile, coins_spent, gems, is_admin FROM users WHERE id=$1", [id]);
   if (!row) return null;
   const player = await getPlayerStats(id);
   return { ...row, profile:normalize(row.rpg_profile), level:Math.floor(player.xp/250)+1 };
 }
 function view(row) {
   return { profile:row.profile, stats:stats(row.profile), level:row.level, admin:row.is_admin,
-    classes, gear, cards, choices, enemies, pending:Math.max(0,row.level-row.profile.claimedLevel) };
+    classes, gear, cards, choices, enemies, gems:row.gems, pending:Math.max(0,row.level-row.profile.claimedLevel) };
 }
 router.get("/", async (req,res,next) => {
   try {
@@ -31,7 +31,7 @@ router.post("/action", async (req,res,next) => {
     if (!row) return res.sendStatus(404);
     const p=row.profile, revision=p.revision;
     const { action, value }=req.body ?? {};
-    let cost=0, message="Saved.";
+    let cost=0, gemCost=0, gemReward=0, message="Saved.";
     const active=p.battle?.status==="active";
     if (action==="customize") {
       if (!validAppearance(value?.appearance) || !Object.hasOwn(classes,value?.classKey ?? "")) return res.status(400).send("Invalid character settings.");
@@ -44,6 +44,8 @@ router.post("/action", async (req,res,next) => {
       if (item && p.owned.includes(item.key)) return res.status(400).send("Already owned.");
       if (card?.key==="scroll" && (p.learned.includes("prism") || p.cards.scroll)) return res.status(400).send("Scroll already owned or learned.");
       cost=row.is_admin ? 0 : (item || card).cost;
+      gemCost=row.is_admin ? 0 : (item?.gems || 0);
+      if(row.gems<gemCost) return res.status(400).send("Not enough gems.");
       const shop=await getShopState(req.user.id);
       if (!row.is_admin && shop.balance<cost) return res.status(400).send("Not enough coins.");
       if (item) p.owned.push(item.key); else p.cards[card.key]++;
@@ -57,6 +59,7 @@ router.post("/action", async (req,res,next) => {
       if (active || value!=="prism" || !p.cards.scroll || p.learned.includes("prism")) return res.status(400).send("Cannot learn this skill.");
       p.cards.scroll--; p.learned.push("prism"); message="Prism Wave learned.";
     } else if (action==="claim") {
+      gemReward=Math.floor(row.level/5)-Math.floor(p.claimedLevel/5);
       const rewards=grantLevels(p,row.level);
       if (!rewards.length) return res.status(400).send("No level rewards available.");
       message="Level rewards: "+rewards.join(", ")+".";
@@ -74,11 +77,11 @@ router.post("/action", async (req,res,next) => {
     } else return res.status(400).send("Unknown action.");
     p.revision=revision+1;
     const { rowCount }=await db.query(`
-      UPDATE users SET rpg_profile=$2::jsonb, coins_spent=coins_spent+$3
-      WHERE id=$1 AND COALESCE((rpg_profile->>'revision')::int,0)=$4 AND coins_spent=$5
-    `,[req.user.id,JSON.stringify(p),cost,revision,row.coins_spent]);
+      UPDATE users SET rpg_profile=$2::jsonb, coins_spent=coins_spent+$3, gems=gems-$6+$7
+      WHERE id=$1 AND COALESCE((rpg_profile->>'revision')::int,0)=$4 AND coins_spent=$5 AND gems >= $6
+    `,[req.user.id,JSON.stringify(p),cost,revision,row.coins_spent,gemCost,gemReward]);
     if (!rowCount) return res.status(409).send("Character changed elsewhere. Reload and try again.");
-    res.send({ ...view(row), message });
+    res.send({ ...view({...row,gems:row.gems-gemCost+gemReward}), message });
   } catch (error) { next(error); }
 });
 export default router;

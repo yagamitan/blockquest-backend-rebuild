@@ -1,3 +1,4 @@
+import gemsRouter, { gemWebhook } from "#api/gems";
 import academyRouter from "#api/academy";
 import worldArenaRouter from "#api/world-arena";
 import rpgRouter from "#api/rpg";
@@ -53,6 +54,7 @@ app.use(
   }),
 );
 app.use(morgan("dev"));
+app.post("/gems/webhook",express.raw({type:"application/json"}),gemWebhook);
 app.use(express.json({ limit: "1mb" }));
 app.use(express.urlencoded({ extended: true }));
 app.use(getUserFromToken);
@@ -62,6 +64,7 @@ app.use("/users", usersRouter);
 app.use("/lessons", lessonsRouter);
 app.use("/shop", shopRouter);
 app.use("/rpg", rpgRouter);
+app.use("/gems",gemsRouter);
 app.use("/academy", academyRouter);
 app.use("/world-arena", worldArenaRouter);
 app.use("/daily", dailyRouter);
