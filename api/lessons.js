@@ -39,8 +39,7 @@ router.get("/:id", async (req, res, next) => {
       return res.status(404).send("Lesson not found.");
     }
 
-    if (lesson.lesson_order > 1) {
-      if (!req.user) return res.status(401).send("Log in to access this chapter.");
+    if (req.user && lesson.lesson_order > 1) {
       const prerequisite = await getUnfinishedPrerequisite(req.user.id, lesson.lesson_order);
       if (prerequisite && !req.user.is_admin) return res.status(403).send("Complete the previous chapter first.");
     }
@@ -51,7 +50,7 @@ router.get("/:id", async (req, res, next) => {
   }
 });
 
-router.post("/:id/quiz", requireUser, async (req, res, next) => {
+router.post("/:id/quiz", async (req, res, next) => {
   try {
     const lesson = await getLessonById(req.params.id);
 
@@ -59,7 +58,7 @@ router.post("/:id/quiz", requireUser, async (req, res, next) => {
       return res.status(404).send("Lesson not found.");
     }
 
-    const prerequisite = await getUnfinishedPrerequisite(req.user.id, lesson.lesson_order);
+    const prerequisite = req.user ? await getUnfinishedPrerequisite(req.user.id, lesson.lesson_order) : null;
     if (prerequisite && !req.user.is_admin) return res.status(403).send("Complete the previous chapter first.");
 
     const { answers } = req.body ?? {};
@@ -102,7 +101,7 @@ router.post("/:id/quiz", requireUser, async (req, res, next) => {
     const passingScore = 6;
     const completed = score >= passingScore;
 
-    await saveLessonProgress({
+    if (req.user) await saveLessonProgress({
       userId: req.user.id,
       lessonId: lesson.id,
       completed,
