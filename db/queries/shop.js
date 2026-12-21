@@ -25,7 +25,7 @@ export const shopItems = [
 export async function getShopState(userId) {
   const { rows: [balance] } = await db.query(`
     SELECT u.coins_spent, u.is_admin,
-      (COUNT(p.id) FILTER (WHERE p.completed) * 100 + COALESCE((SELECT SUM(coins) FROM daily_challenge_claims WHERE user_id = u.id), 0) + COALESCE((SELECT SUM(CASE mode WHEN 'challenge' THEN 15 ELSE 2 END) FROM training_sessions WHERE user_id=u.id AND rewarded),0) + COALESCE((SELECT COUNT(*) * 2 FROM arcade_sessions WHERE user_id = u.id AND rewarded), 0))::int AS earned
+      (COUNT(p.id) FILTER (WHERE p.completed) * 100 + COALESCE((SELECT SUM(coins) FROM daily_challenge_claims WHERE user_id = u.id), 0) + COALESCE((SELECT SUM(CASE mode WHEN 'challenge' THEN 15 ELSE 2 END) FROM training_sessions WHERE user_id=u.id AND rewarded),0) + COALESCE((SELECT COUNT(*) * 2 FROM arcade_sessions WHERE user_id = u.id AND rewarded), 0) + COALESCE((SELECT SUM(coins) FROM world_rewards WHERE user_id=u.id),0))::int AS earned
     FROM users u LEFT JOIN user_progress p ON p.user_id = u.id
     WHERE u.id = $1 GROUP BY u.id
   `, [userId]);
@@ -42,7 +42,7 @@ export async function buyItem(userId, item) {
       WHERE id = $1
         AND NOT EXISTS (SELECT 1 FROM user_cosmetics WHERE user_id = $1 AND item_key = $3)
         AND (is_admin OR coins_spent + $2 <= (
-          SELECT COUNT(*) * 100 + COALESCE((SELECT COUNT(*) * 2 FROM arcade_sessions WHERE user_id=$1 AND rewarded),0) + COALESCE((SELECT SUM(coins) FROM daily_challenge_claims WHERE user_id = $1), 0) + COALESCE((SELECT SUM(CASE mode WHEN 'challenge' THEN 15 ELSE 2 END) FROM training_sessions WHERE user_id=$1 AND rewarded),0) FROM user_progress WHERE user_id = $1 AND completed
+          SELECT COUNT(*) * 100 + COALESCE((SELECT SUM(coins) FROM world_rewards WHERE user_id=$1),0) + COALESCE((SELECT COUNT(*) * 2 FROM arcade_sessions WHERE user_id=$1 AND rewarded),0) + COALESCE((SELECT SUM(coins) FROM daily_challenge_claims WHERE user_id = $1), 0) + COALESCE((SELECT SUM(CASE mode WHEN 'challenge' THEN 15 ELSE 2 END) FROM training_sessions WHERE user_id=$1 AND rewarded),0) FROM user_progress WHERE user_id = $1 AND completed
         ))
       RETURNING id
     )

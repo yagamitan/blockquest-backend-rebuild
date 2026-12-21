@@ -11,8 +11,11 @@ router.use(requireUser);
 async function load(id) {
   const { rows: [row] } = await db.query("SELECT rpg_profile, coins_spent, gems, is_admin FROM users WHERE id=$1", [id]);
   if (!row) return null;
+  const {rows:loot}=await db.query("SELECT item_key FROM world_loot WHERE user_id=$1",[id]);
   const player = await getPlayerStats(id);
-  return { ...row, profile:normalize(row.rpg_profile), level:Math.floor(player.xp/250)+1 };
+  const profile=normalize(row.rpg_profile);
+  profile.owned=[...new Set([...profile.owned,...loot.map(x=>x.item_key)])];
+  return { ...row, profile, level:Math.floor(player.xp/250)+1 };
 }
 function view(row) {
   return { profile:row.profile, stats:stats(row.profile), level:row.level, admin:row.is_admin,

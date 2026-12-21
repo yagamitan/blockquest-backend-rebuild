@@ -1,3 +1,4 @@
+import worldAdventuresRouter from "#api/world-adventures";
 import gemsRouter, { gemWebhook } from "#api/gems";
 import academyRouter from "#api/academy";
 import worldArenaRouter from "#api/world-arena";
@@ -67,6 +68,7 @@ app.use("/rpg", rpgRouter);
 app.use("/gems",gemsRouter);
 app.use("/academy", academyRouter);
 app.use("/world-arena", worldArenaRouter);
+app.use("/world-adventures", worldAdventuresRouter);
 app.use("/daily", dailyRouter);
 app.use("/training", trainingRouter);
 app.use("/contact", contactRouter);

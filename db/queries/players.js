@@ -5,7 +5,7 @@ const playerStats = `
   WITH stats AS (
     SELECT u.id, u.username,
       COUNT(p.id) FILTER (WHERE p.completed)::int AS completed,
-      (COUNT(p.id) FILTER (WHERE p.completed) * 100)::int AS xp
+      (COUNT(p.id) FILTER (WHERE p.completed) * 100 + COALESCE((SELECT SUM(xp) FROM world_rewards WHERE user_id=u.id),0))::int AS xp
     FROM users u
     LEFT JOIN user_progress p ON p.user_id = u.id
     GROUP BY u.id
