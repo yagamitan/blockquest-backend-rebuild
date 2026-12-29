@@ -1,3 +1,4 @@
+import { technicalFrontiers } from "./technical-frontiers.js";
 import db from "#db/client";
 
 const courses = [
@@ -45,6 +46,7 @@ const courses = [
       ["The RPC window", "An RPC endpoint provides an interface for querying a node or broadcasting signed transactions. Hosted providers may see requests or limit access. Running a node brings storage and maintenance costs.", "The wallet's balance display fails when its provider is down. Wendy checks a trusted alternative endpoint.", "What does an RPC endpoint provide?", "An interface to node services", "A private key backup", "A guaranteed price"],
     ],
   },
+  ...technicalFrontiers,
 ];
 
 export async function seedExpandedMain() {
