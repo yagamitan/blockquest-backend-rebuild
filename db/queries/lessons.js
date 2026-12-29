@@ -29,7 +29,8 @@ export async function getLessonById(id) {
     SELECT id, prompt, option_a, option_b, option_c, question_order
     FROM quiz_questions
     WHERE lesson_id = $1
-    ORDER BY question_order;
+    ORDER BY (question_order = 101) DESC, question_order
+    LIMIT 10;
   `;
 
   const { rows: questions } = await db.query(questionSql, [id]);
@@ -42,7 +43,8 @@ export async function getQuizAnswersByLessonId(lessonId) {
     SELECT id, correct_option, explanation
     FROM quiz_questions
     WHERE lesson_id = $1
-    ORDER BY question_order;
+    ORDER BY (question_order = 101) DESC, question_order
+    LIMIT 10;
     `;
 
   const { rows: answers } = await db.query(sql, [lessonId]);
@@ -61,4 +63,12 @@ export async function getUnfinishedPrerequisite(userId, lessonOrder) {
   `;
   const { rows: [lesson] } = await db.query(sql, [userId, lessonOrder]);
   return lesson;
+}
+
+export async function isFirstLessonInPath(lesson) {
+  const sql = `SELECT id FROM lessons
+    WHERE path_key = $1 AND NOT archived
+    ORDER BY lesson_order, id LIMIT 1;`;
+  const { rows: [first] } = await db.query(sql, [lesson.path_key]);
+  return first?.id === lesson.id;
 }

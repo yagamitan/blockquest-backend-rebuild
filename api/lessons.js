@@ -4,6 +4,7 @@ import {
   getLessons,
   getQuizAnswersByLessonId,
   getUnfinishedPrerequisite,
+  isFirstLessonInPath,
 } from "#db/queries/lessons";
 import {
   getProgressByUserId,
@@ -39,6 +40,9 @@ router.get("/:id", async (req, res, next) => {
       return res.status(404).send("Lesson not found.");
     }
 
+    if (!req.user && !(await isFirstLessonInPath(lesson))) {
+      return res.status(403).send("Register to unlock the rest of this learning path.");
+    }
     if (req.user && lesson.lesson_order > 1) {
       const prerequisite = await getUnfinishedPrerequisite(req.user.id, lesson.lesson_order);
       if (prerequisite && !req.user.is_admin) return res.status(403).send("Complete the previous chapter first.");
@@ -58,6 +62,9 @@ router.post("/:id/quiz", async (req, res, next) => {
       return res.status(404).send("Lesson not found.");
     }
 
+    if (!req.user && !(await isFirstLessonInPath(lesson))) {
+      return res.status(403).send("Register to unlock the rest of this learning path.");
+    }
     const prerequisite = req.user ? await getUnfinishedPrerequisite(req.user.id, lesson.lesson_order) : null;
     if (prerequisite && !req.user.is_admin) return res.status(403).send("Complete the previous chapter first.");
 

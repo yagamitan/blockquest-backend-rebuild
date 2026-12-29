@@ -1,4 +1,5 @@
 import app from "#app";
+import { enrichCourseNotes } from "./db/updates/course-notes.js";
 import { seedDefiLessons } from "./db/updates/defi-lessons.js";
 import { seedMainFoundations } from "./db/updates/main-foundations.js";
 import db from "#db/client";
@@ -17,6 +18,7 @@ await expandBlockchainLesson();
 const { rows: newMain } = await db.query("SELECT id FROM lessons WHERE lesson_order = 15");
 if (!newMain.length) await seedMainFoundations();
 await seedDefiLessons();
+await enrichCourseNotes();
 
 app.listen(PORT, () => {
   console.log(`Listening on port ${PORT}...`);
