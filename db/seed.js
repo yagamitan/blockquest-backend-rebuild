@@ -1,3 +1,5 @@
+import { seedExpandedMain } from "./updates/main-expansion.js";
+import { seedWeb3Paths } from "./updates/web3-paths.js";
 import { seedDefiLessons } from "./updates/defi-lessons.js";
 import { seedMainFoundations } from "./updates/main-foundations.js";
 import { enrichStories } from "./updates/story-enrichment.js";
@@ -17,6 +19,8 @@ await seedWalletLesson();
 await seedMainFoundations();
 await seedDefiLessons();
 await enrichStories();
+await seedWeb3Paths();
+await seedExpandedMain();
 await db.end();
 console.log("🌱 Database seeded.");
 

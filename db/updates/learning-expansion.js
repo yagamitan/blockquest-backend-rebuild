@@ -1,5 +1,5 @@
 import db from "#db/client";
-const paths = [
+export const paths = [
  {order:8,path:"networks",title:"Network Ecosystems: A Field Guide",sections:[
  ["Different networks","A blockchain network has its own rules, validators and transaction history. Bitcoin and Ethereum operate independently, and an address format alone does not identify every network.","Sean sees two identical tickers on different networks. Mr. B asks him to check the network before pressing send.","What should Sean check before a cross-network transfer?","The network and destination","Only the ticker","Only the price"],
  ["Solana and parallel execution","Solana processes transactions using a different execution model from Ethereum. Transactions that do not conflict over writable accounts can be processed in parallel.","High throughput can help applications, but users still need to check network reliability and wallet support.","What can allow parallel processing on Solana?","Nonconflicting account access","A higher token price","A shared private key"],
@@ -74,5 +74,49 @@ export async function seedLearningExpansion() {
           [lesson.id,prompt,...options,"ABC"[position],course.sections.find(s=>s[0]===heading)[1],++n]);
       }
     }
+  }
+}
+
+// Add only missing paths. Existing lessons and their progress IDs are preserved.
+export async function addMissingQuestPaths() {
+  await db.query("BEGIN");
+  try {
+    await db.query("SELECT pg_advisory_xact_lock(7342901)");
+    const { rows } = await db.query("SELECT DISTINCT path_key FROM lessons WHERE NOT archived");
+    const existingPaths = new Set(rows.map(row => row.path_key));
+    const { rows: [maximum] } = await db.query("SELECT COALESCE(MAX(lesson_order), 0) AS last_order FROM lessons");
+    let order = Number(maximum.last_order);
+    const supported = new Set(["bitcoin", "ethereum", "tokenomics", "trading", "networks"]);
+    for (const course of paths) {
+      if (!supported.has(course.path) || existingPaths.has(course.path)) continue;
+      const content = course.sections.map(([title, text, scene]) =>
+        "## " + title + "\n" + text + "\n\n" + scene).join("\n\n");
+      const { rows: [lesson] } = await db.query(`
+        INSERT INTO lessons(category,title,summary,content,lesson_order,path_key)
+        VALUES($1,$2,$3,$4,$5,$6) RETURNING id
+      `, [course.path + " Path", course.title, course.sections[0][1], content, ++order, course.path]);
+      let n = 0;
+      for (const [index, section] of course.sections.entries()) {
+        const [, text, scene, question, answer, wrong1, wrong2] = section;
+        const others = course.sections.filter((_, i) => i !== index);
+        const checks = [
+          [question, answer, wrong1, wrong2],
+          ["Which principle best explains this situation? " + scene, text, others[0][1], others[1][1]],
+        ];
+        for (const [prompt, correct, firstWrong, secondWrong] of checks) {
+          const options = [firstWrong, secondWrong];
+          const position = n % 3;
+          options.splice(position, 0, correct);
+          await db.query(`
+            INSERT INTO quiz_questions(lesson_id,prompt,option_a,option_b,option_c,correct_option,explanation,question_order)
+            VALUES($1,$2,$3,$4,$5,$6,$7,$8)
+          `, [lesson.id, prompt, ...options, "ABC"[position], text, ++n]);
+        }
+      }
+    }
+    await db.query("COMMIT");
+  } catch (error) {
+    await db.query("ROLLBACK");
+    throw error;
   }
 }

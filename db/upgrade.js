@@ -1,3 +1,5 @@
+import { seedExpandedMain } from "./updates/main-expansion.js";
+import { seedWeb3Paths } from "./updates/web3-paths.js";
 import { seedDefiLessons } from "./updates/defi-lessons.js";
 import { seedMainFoundations } from "./updates/main-foundations.js";
 import { enrichStories } from "./updates/story-enrichment.js";
@@ -25,7 +27,7 @@ try {
   await db.query(await readFile(new URL("./migrations/007-training.sql", import.meta.url), "utf8"));
   await db.query(await readFile(new URL("./migrations/008-arcade.sql", import.meta.url), "utf8"));
   await db.query("BEGIN");
-  try { await seedLearningExpansion(); await seedMainFoundations(); await seedDefiLessons(); await enrichStories(); await db.query("COMMIT"); } catch (error) { await db.query("ROLLBACK"); throw error; }
+  try { await seedLearningExpansion(); await seedMainFoundations(); await seedDefiLessons(); await enrichStories(); await seedWeb3Paths(); await seedExpandedMain(); await db.query("COMMIT"); } catch (error) { await db.query("ROLLBACK"); throw error; }
   console.log("Coin balance and wallet lesson updated.");
 } finally {
   await db.end();
